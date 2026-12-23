@@ -4,7 +4,7 @@
 // и опубликуйте новую версию сайта. Названия должны быть уникальными.
 const DEFAULT_PRIZES = {
   client: [
-    "3 занятия в подарок",
+    "6 занятий в подарок",
     "4 занятия в подарок",
     "8 занятий в подарок",
     "Новогодний бокс",
@@ -42,6 +42,9 @@ function safeJSON(key, fallback) {
 
 function loadPrizeLists() {
   const saved = safeJSON(STORAGE.prizes, null);
+  if (Array.isArray(saved?.client)) {
+    saved.client = saved.client.map((prize) => prize === "3 занятия в подарок" ? "6 занятий в подарок" : prize);
+  }
   if (!saved || !validList(saved.client) || !validPointList(saved.admin)) return {
     client: [...DEFAULT_PRIZES.client], admin: [...DEFAULT_PRIZES.admin]
   };
