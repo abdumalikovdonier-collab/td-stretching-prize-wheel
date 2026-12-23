@@ -1,32 +1,24 @@
 "use strict";
 
-// Примеры. Для изменения призов у всех участников отредактируйте эти списки
+// Для изменения призов у всех участников отредактируйте эти списки
 // и опубликуйте новую версию сайта. Названия должны быть уникальными.
 const DEFAULT_PRIZES = {
   client: [
-    "Гостевое занятие",
-    "Мерч TD",
-    "Бонус к абонементу",
-    "Подарок-сюрприз",
-    "Доп. занятие",
-    "Фирменная бутылка",
-    "Новогодний набор",
-    "Персональная растяжка"
+    "3 занятия в подарок",
+    "4 занятия в подарок",
+    "8 занятий в подарок",
+    "Новогодний бокс",
+    "500 ₽ в Золотое Яблоко",
+    "1 000 ₽ в Золотое Яблоко"
   ],
-  admin: [
-    "Гостевое занятие",
-    "Мерч TD",
-    "Бонус к абонементу",
-    "Подарок-сюрприз",
-    "Доп. занятие",
-    "Фирменная бутылка",
-    "Новогодний набор",
-    "Персональная растяжка"
-  ]
+  admin: ["5", "10", "15", "20", "25", "30"]
 };
 
+// Ориентир: около 10 вращений на одного администратора за период акции.
+const ADMIN_COEFFICIENT = 17;
+
 const STORAGE = {
-  prizes: "td-wheel-prizes-v1",
+  prizes: "td-wheel-prizes-v2",
   history: "td-wheel-history-v1"
 };
 const mode = new URLSearchParams(location.search).get("mode") === "admin" ? "admin" : "client";
@@ -50,7 +42,7 @@ function safeJSON(key, fallback) {
 
 function loadPrizeLists() {
   const saved = safeJSON(STORAGE.prizes, null);
-  if (!saved || !validList(saved.client) || !validList(saved.admin)) return {
+  if (!saved || !validList(saved.client) || !validPointList(saved.admin)) return {
     client: [...DEFAULT_PRIZES.client], admin: [...DEFAULT_PRIZES.admin]
   };
   return saved;
@@ -65,6 +57,23 @@ function validList(list) {
   return Array.isArray(list) && list.length >= 4 && list.length <= 12 &&
     list.every((item) => typeof item === "string" && item.trim().length > 0 && item.length <= 48) &&
     new Set(list.map((item) => item.trim().toLocaleLowerCase("ru"))).size === list.length;
+}
+
+function validPointList(list) {
+  return validList(list) && list.every((item) => /^\d+$/.test(item) &&
+    String(Number(item)) === item && Number(item) >= 1 && Number(item) <= 30);
+}
+
+function pointLabel(points) {
+  const last = points % 10;
+  const lastTwo = points % 100;
+  const ending = last === 1 && lastTwo !== 11 ? "балл" :
+    last >= 2 && last <= 4 && (lastTwo < 12 || lastTwo > 14) ? "балла" : "баллов";
+  return `${points} ${ending}`;
+}
+
+function wheelLabel(prize) {
+  return mode === "admin" ? pointLabel(Number(prize)) : prize;
 }
 
 function uniformIndex(count) {
@@ -119,18 +128,17 @@ function drawWheel() {
     const textRadius = radius * 0.66;
     const x = center + Math.cos(angle) * textRadius;
     const y = center + Math.sin(angle) * textRadius;
-    const tangent = angle + Math.PI / 2;
     context.save();
     context.translate(x, y);
-    context.rotate(Math.cos(tangent) < 0 ? tangent + Math.PI : tangent);
+    context.rotate(Math.cos(angle) < 0 ? angle + Math.PI : angle);
     context.fillStyle = "#263b58";
     context.textAlign = "center";
     context.textBaseline = "middle";
-    context.font = `700 ${prizes.length > 9 ? 26 : 32}px Arial, sans-serif`;
-    const lines = labelLines(prize);
-    const lineHeight = prizes.length > 9 ? 30 : 37;
+    context.font = `700 ${prizes.length > 9 ? 29 : 37}px "Times New Roman", Times, serif`;
+    const lines = labelLines(wheelLabel(prize));
+    const lineHeight = prizes.length > 9 ? 33 : 42;
     lines.forEach((line, lineIndex) => {
-      context.fillText(line, 0, (lineIndex - (lines.length - 1) / 2) * lineHeight, radius * 0.49);
+      context.fillText(line, 0, (lineIndex - (lines.length - 1) / 2) * lineHeight, radius * 0.55);
     });
     context.restore();
   });
@@ -139,18 +147,17 @@ function drawWheel() {
   context.strokeStyle = "rgba(255,255,255,.82)";
   context.lineWidth = 8;
   context.stroke();
-  canvas.setAttribute("aria-label", `Барабан: ${prizes.join(", ")}`);
-  $("oddsPill").textContent = `${JSON.stringify(prizeLists) === JSON.stringify(DEFAULT_PRIZES) ? "ПРИМЕРЫ ПРИЗОВ · " : ""}ШАНС 1/${prizes.length}`;
+  canvas.setAttribute("aria-label", `Барабан: ${prizes.map(wheelLabel).join(", ")}`);
+  $("oddsPill").textContent = `ШАНС 1/${prizes.length}`;
 }
 
 function setModeCopy() {
   $("modeTag").textContent = mode === "admin" ? "Для команды" : "Для клиентов";
-  $("heroCopy").textContent = mode === "admin"
-    ? "Продажа абонемента открывает одно или два вращения. Введите имя сотрудника, выберите абонемент и запустите барабан."
-    : "После покупки абонемента сотрудник студии вводит имя клиента и запускает барабан. Один праздник — один случайный подарок.";
-  $("controlTitle").textContent = mode === "admin" ? "Для команды TD" : "Подарок для вас";
+  $("heroCopy").textContent = "Пусть новый год принесёт лёгкость в каждом движении, яркие моменты и приятные сюрпризы!";
+  $("controlTitle").textContent = mode === "admin" ? "Баллы для команды" : "Подарок для вас";
+  $("resultLabel").textContent = mode === "admin" ? "ВАШИ БАЛЛЫ" : "ВАШ ПРИЗ";
   $("controlCopy").textContent = mode === "admin"
-    ? "3 месяца — одно вращение. 6 месяцев или 48 занятий — два вращения за продажу. Продажу подтверждает сотрудник студии."
+    ? "24 занятия — 1 вращение. 48 занятий — 2. 96, 144 или 192 занятия — 3 вращения."
     : "После покупки абонемента назовите сотруднику имя и инициалы. Результат появится сразу после вращения.";
   $("nameLabel").textContent = mode === "admin" ? "Имя и инициалы администратора" : "Имя и инициалы клиента";
   $("participantName").placeholder = mode === "admin" ? "Например, Мария П." : "Например, Анна К.";
@@ -181,7 +188,8 @@ function openTicket(event) {
     return;
   }
   const plan = mode === "admin" ? $("planSelect").value : "client";
-  const turns = mode === "admin" && plan === "six" ? 2 : 1;
+  const turnsByPlan = { 24: 1, 48: 2, 96: 3, 144: 3, 192: 3 };
+  const turns = mode === "admin" ? (turnsByPlan[plan] || 1) : 1;
   activeTicket = { name, plan, remaining: turns };
   $("entryForm").hidden = true;
   $("ticket").hidden = false;
@@ -199,11 +207,19 @@ function saveHistory(record) {
   history = next;
 }
 
-function finishSpin(prize) {
+function totalFor(name) {
+  const normalized = name.toLocaleLowerCase("ru");
+  return history.reduce((sum, item) => item.mode === "admin" &&
+    String(item.name || "").toLocaleLowerCase("ru") === normalized && Number.isFinite(item.rubles)
+    ? sum + item.rubles : sum, 0);
+}
+
+function finishSpin(record) {
   spinning = false;
-  $("resultPrize").textContent = prize;
-  $("resultNote").textContent = activeTicket.remaining > 0
-    ? `Осталось вращений: ${activeTicket.remaining}. Можно крутить ещё раз.`
+  $("resultPrize").textContent = mode === "admin" ? pointLabel(record.points) : record.prize;
+  const remaining = activeTicket.remaining > 0 ? ` Осталось вращений: ${activeTicket.remaining}.` : "";
+  $("resultNote").textContent = mode === "admin"
+    ? `${record.points} × ${record.coefficient} = ${record.rubles.toLocaleString("ru-RU")} ₽. Итого на этом устройстве: ${totalFor(record.name).toLocaleString("ru-RU")} ₽.${remaining}`
     : "Результат записан на этом устройстве. Покажите его сотруднику студии.";
   $("result").hidden = false;
   $("spinButton").disabled = activeTicket.remaining === 0;
@@ -216,10 +232,18 @@ function spin() {
   if (spinning || !activeTicket || activeTicket.remaining <= 0) return;
   clearError($("spinError"));
   let index;
+  let record;
   try {
     index = uniformIndex(prizeLists[mode].length);
     const prize = prizeLists[mode][index];
-    saveHistory({ at: new Date().toISOString(), mode, name: activeTicket.name, plan: activeTicket.plan, prize });
+    record = { at: new Date().toISOString(), mode, name: activeTicket.name, plan: activeTicket.plan,
+      prize: mode === "admin" ? pointLabel(Number(prize)) : prize };
+    if (mode === "admin") {
+      record.points = Number(prize);
+      record.coefficient = ADMIN_COEFFICIENT;
+      record.rubles = record.points * record.coefficient;
+    }
+    saveHistory(record);
   } catch (error) {
     showError($("spinError"), error.message || "Не удалось сохранить результат в этом браузере.");
     return;
@@ -230,7 +254,6 @@ function spin() {
   $("ticketCount").textContent = String(activeTicket.remaining);
   $("spinButton").disabled = true;
   $("result").hidden = true;
-  const prize = prizeLists[mode][index];
   const sector = 360 / prizeLists[mode].length;
   const desired = (360 - (index + 0.5) * sector) % 360;
   const current = ((currentRotation % 360) + 360) % 360;
@@ -239,7 +262,7 @@ function spin() {
   const duration = reducedMotion ? 0 : 4900;
   canvas.style.transition = `transform ${duration}ms cubic-bezier(.12,.77,.08,1)`;
   requestAnimationFrame(() => { canvas.style.transform = `rotate(${currentRotation}deg)`; });
-  setTimeout(() => finishSpin(prize), duration + 80);
+  setTimeout(() => finishSpin(record), duration + 80);
 }
 
 function resetTicket() {
@@ -258,12 +281,13 @@ function resetTicket() {
 
 function renderHistory() {
   if (mode !== "admin") return;
+  renderTotals();
   const body = $("historyBody");
   body.replaceChildren();
   if (history.length === 0) {
     const row = body.insertRow();
     const cell = row.insertCell();
-    cell.colSpan = 5;
+    cell.colSpan = 7;
     cell.className = "empty-history";
     cell.textContent = "Пока нет вращений на этом устройстве";
     return;
@@ -275,10 +299,40 @@ function renderHistory() {
       Number.isNaN(date.getTime()) ? "—" : date.toLocaleString("ru-RU"),
       item.mode === "admin" ? "Команда" : "Клиенты",
       String(item.name || ""),
-      item.plan === "three" ? "3 месяца" : item.plan === "six" ? "6 месяцев / 48 занятий" : "—",
-      String(item.prize || "")
+      planLabel(item.plan),
+      String(item.prize || ""),
+      Number.isFinite(item.coefficient) ? String(item.coefficient) : "—",
+      Number.isFinite(item.rubles) ? `${item.rubles.toLocaleString("ru-RU")} ₽` : "—"
     ];
     values.forEach((value) => { row.insertCell().textContent = value; });
+  }
+}
+
+function planLabel(plan) {
+  return ["24", "48", "96", "144", "192"].includes(plan) ? `${plan} занятий` :
+    plan === "three" ? "3 месяца" : plan === "six" ? "6 месяцев / 48 занятий" : "—";
+}
+
+function renderTotals() {
+  const grouped = new Map();
+  for (const item of history) {
+    if (item.mode !== "admin" || !Number.isFinite(item.rubles)) continue;
+    const key = String(item.name || "").toLocaleLowerCase("ru");
+    const current = grouped.get(key) || { name: String(item.name || ""), rubles: 0 };
+    current.rubles += item.rubles;
+    grouped.set(key, current);
+  }
+  $("totals").hidden = grouped.size === 0;
+  $("totalsGrid").replaceChildren();
+  for (const item of grouped.values()) {
+    const card = document.createElement("div");
+    card.className = "total-card";
+    const name = document.createElement("span");
+    name.textContent = item.name;
+    const amount = document.createElement("strong");
+    amount.textContent = `${item.rubles.toLocaleString("ru-RU")} ₽`;
+    card.append(name, amount);
+    $("totalsGrid").append(card);
   }
 }
 
@@ -289,13 +343,15 @@ function csvCell(value) {
 }
 
 function exportHistory() {
-  const header = ["Дата UTC", "Барабан", "Участник", "Абонемент", "Приз"];
+  const header = ["Дата UTC", "Барабан", "Участник", "Абонемент", "Приз / баллы", "Коэффициент", "Начислено ₽"];
   const rows = history.map((item) => [
     item.at,
     item.mode === "admin" ? "Команда" : "Клиенты",
     item.name,
-    item.plan === "three" ? "3 месяца" : item.plan === "six" ? "6 месяцев / 48 занятий" : "",
-    item.prize
+    planLabel(item.plan),
+    item.prize,
+    Number.isFinite(item.coefficient) ? item.coefficient : "",
+    Number.isFinite(item.rubles) ? item.rubles : ""
   ]);
   const csv = "\uFEFF" + [header, ...rows].map((row) => row.map(csvCell).join(";")).join("\r\n");
   const link = document.createElement("a");
@@ -316,8 +372,8 @@ function savePrizes() {
   clearError($("settingsError"));
   $("settingsSuccess").hidden = true;
   const next = { client: parsePrizes($("clientPrizes").value), admin: parsePrizes($("adminPrizes").value) };
-  if (!validList(next.client) || !validList(next.admin)) {
-    showError($("settingsError"), "Для каждого барабана укажите от 4 до 12 разных призов. Не более 48 символов в названии.");
+  if (!validList(next.client) || !validPointList(next.admin)) {
+    showError($("settingsError"), "Укажите 4–12 разных призов для клиентов и 4–12 разных целых чисел баллов от 1 до 30 для команды.");
     return;
   }
   if (spinning || activeTicket) {
@@ -331,7 +387,7 @@ function savePrizes() {
     canvas.style.transition = "none";
     canvas.style.transform = "rotate(0deg)";
     drawWheel();
-    $("settingsSuccess").textContent = "Призы сохранены на этом устройстве.";
+    $("settingsSuccess").textContent = "Призы и баллы сохранены на этом устройстве.";
     $("settingsSuccess").hidden = false;
   } catch {
     showError($("settingsError"), "Не удалось сохранить призы на этом устройстве.");
@@ -351,7 +407,7 @@ function resetPrizes() {
     canvas.style.transform = "rotate(0deg)";
     drawWheel();
     clearError($("settingsError"));
-    $("settingsSuccess").textContent = "Примеры призов восстановлены на этом устройстве.";
+    $("settingsSuccess").textContent = "Базовые призы и баллы восстановлены на этом устройстве.";
     $("settingsSuccess").hidden = false;
   } catch {
     showError($("settingsError"), "Не удалось сбросить призы на этом устройстве.");

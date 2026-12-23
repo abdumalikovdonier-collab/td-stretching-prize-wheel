@@ -68,8 +68,11 @@
                 <div id="planField" class="plan-field" hidden>
                   <label for="planSelect">Проданный абонемент</label>
                   <select id="planSelect" name="planSelect">
-                    <option value="three">3 месяца · 1 вращение</option>
-                    <option value="six">6 месяцев / 48 занятий · 2 вращения</option>
+                    <option value="24">24 занятия · 1 вращение</option>
+                    <option value="48">48 занятий · 2 вращения</option>
+                    <option value="96">96 занятий · 3 вращения</option>
+                    <option value="144">144 занятия · 3 вращения</option>
+                    <option value="192">192 занятия · 3 вращения</option>
                   </select>
                 </div>
 
@@ -85,7 +88,7 @@
               </div>
               <button type="button" class="spin-button" id="spinButton" disabled hidden>Крутить барабан <span aria-hidden="true">✦</span></button>
               <div class="result" id="result" role="status" aria-live="polite" hidden>
-                <span>ВАШ ПРИЗ</span>
+                <span id="resultLabel">ВАШ ПРИЗ</span>
                 <strong id="resultPrize"></strong>
                 <small id="resultNote"></small>
               </div>
@@ -108,29 +111,34 @@
             </div>
             <button type="button" id="exportButton" class="outline-button">Скачать историю CSV ↗</button>
           </div>
-          <p class="desk-note">История и изменения призов хранятся в этом браузере. На другом устройстве они не появятся.</p>
+          <p class="desk-note">История и изменения призов хранятся в этом браузере. На другом устройстве они не появятся. Ссылка не проверяет права доступа — проводите розыгрыш при сотруднике.</p>
           <div class="link-grid">
             <label>Ссылка для клиентов <span><input id="clientLink" type="text" readonly aria-label="Ссылка для клиентов" /><button type="button" class="outline-button" data-copy="clientLink">Копировать</button></span></label>
             <label>Ссылка для команды <span><input id="adminLink" type="text" readonly aria-label="Ссылка для команды" /><button type="button" class="outline-button" data-copy="adminLink">Копировать</button></span></label>
           </div>
           <p class="copy-status" id="copyStatus" role="status" hidden></p>
+          <div class="totals" id="totals" hidden>
+            <h3>Итого по команде на этом устройстве</h3>
+            <div class="totals-grid" id="totalsGrid"></div>
+          </div>
           <div class="history-scroll">
+            <p class="history-hint">Листайте таблицу вправо, чтобы увидеть все начисления →</p>
             <table>
-              <thead><tr><th>Дата и время</th><th>Барабан</th><th>Участник</th><th>Абонемент</th><th>Приз</th></tr></thead>
+              <thead><tr><th>Дата и время</th><th>Барабан</th><th>Участник</th><th>Абонемент</th><th>Приз / баллы</th><th>Коэф.</th><th>Начислено</th></tr></thead>
               <tbody id="historyBody"></tbody>
             </table>
           </div>
           <details class="settings">
-            <summary>Редактировать призы на этом устройстве <span>＋</span></summary>
+            <summary>Редактировать призы и баллы на этом устройстве <span>＋</span></summary>
             <div class="settings-body">
-              <p>Один приз на строку. От 4 до 12 разных призов. После сохранения каждый приз получает равный шанс. Чтобы поменять призы у всех по ссылке, нужно обновить файлы сайта.</p>
+              <p>Клиентам — один приз на строку. Команде — одно число баллов от 1 до 30 на строку. Для каждого барабана нужно от 4 до 12 разных секторов с равным шансом. Изменения действуют только на этом устройстве.</p>
               <label for="clientPrizes">Призы для клиентов</label>
               <textarea id="clientPrizes" rows="8" spellcheck="false"></textarea>
-              <label for="adminPrizes">Призы для администраторов</label>
-              <textarea id="adminPrizes" rows="8" spellcheck="false"></textarea>
+              <label for="adminPrizes">Баллы для команды</label>
+              <textarea id="adminPrizes" rows="6" spellcheck="false"></textarea>
               <div class="settings-actions">
                 <button type="button" id="savePrizesButton" class="primary-button">Сохранить на устройстве <span aria-hidden="true">↗</span></button>
-                <button type="button" id="resetPrizesButton" class="outline-button">Вернуть примеры</button>
+                <button type="button" id="resetPrizesButton" class="outline-button">Вернуть базовые значения</button>
               </div>
               <p class="form-error" id="settingsError" role="alert" hidden></p>
               <p class="settings-success" id="settingsSuccess" role="status" hidden>Призы сохранены на этом устройстве.</p>
