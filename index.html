@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#e9f0f4" />
+    <meta name="description" content="Новогодний барабан подарков TD Stretching" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Барабан подарков · TD Stretching</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="snow snow-one" aria-hidden="true">✦</div>
+    <div class="snow snow-two" aria-hidden="true">✧</div>
+    <div class="snow snow-three" aria-hidden="true">✦</div>
+
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand" aria-label="TD Stretching">
+          <div class="brand-mark">TD<span>✦</span></div>
+          <div class="brand-name">STRETCHING <small>студия движения</small></div>
+        </div>
+        <div class="topbar-right">
+          <span class="season-tag">ЗИМА · ПОДАРКИ · УДАЧА</span>
+          <span class="mode-tag" id="modeTag"></span>
+        </div>
+      </header>
+
+      <main>
+        <section class="hero">
+          <p class="eyebrow"><span class="eyebrow-line"></span> Новогодний розыгрыш TD Stretching</p>
+          <h1>Пусть удача <em>закружит</em> вас</h1>
+          <p class="hero-copy" id="heroCopy"></p>
+        </section>
+
+        <section class="game-layout" aria-label="Барабан подарков">
+          <div class="wheel-card">
+            <div class="card-heading">
+              <span class="section-number">01 / БАРАБАН</span>
+              <span class="odds-pill" id="oddsPill"></span>
+            </div>
+            <div class="wheel-stage">
+              <div class="wheel-glow" aria-hidden="true"></div>
+              <div class="wheel-pointer" aria-hidden="true"></div>
+              <div class="wheel-ring">
+                <canvas id="wheelCanvas" width="900" height="900" role="img" aria-label="Барабан призов"></canvas>
+              </div>
+              <div class="wheel-center" aria-hidden="true"><span>TD</span><small>✦</small></div>
+            </div>
+            <p class="wheel-caption">Каждый сектор — равный шанс. Итог выбирается случайно перед вращением.</p>
+          </div>
+
+          <div class="control-card">
+            <div class="card-heading">
+              <span class="section-number">02 / УЧАСТИЕ</span>
+              <span class="sparkle" aria-hidden="true">✳</span>
+            </div>
+            <div class="control-inner">
+              <h2 id="controlTitle"></h2>
+              <p class="control-copy" id="controlCopy"></p>
+
+              <form id="entryForm" novalidate>
+                <label for="participantName" id="nameLabel">Имя и инициалы</label>
+                <input id="participantName" name="participantName" type="text" autocomplete="off" maxlength="40" placeholder="Например, Анна К." required />
+                <p class="field-hint">Не вводите фамилию полностью или другие личные данные.</p>
+
+                <div id="planField" class="plan-field" hidden>
+                  <label for="planSelect">Проданный абонемент</label>
+                  <select id="planSelect" name="planSelect">
+                    <option value="three">3 месяца · 1 вращение</option>
+                    <option value="six">6 месяцев / 48 занятий · 2 вращения</option>
+                  </select>
+                </div>
+
+                <button type="submit" class="primary-button" id="openButton">Открыть вращение <span aria-hidden="true">↗</span></button>
+                <p class="form-error" id="formError" role="alert" hidden></p>
+              </form>
+
+              <p class="form-error" id="spinError" role="alert" hidden></p>
+
+              <div class="ticket" id="ticket" hidden>
+                <div><small>УЧАСТНИК</small><strong id="ticketName"></strong></div>
+                <div><small>ОСТАЛОСЬ</small><strong id="ticketCount"></strong></div>
+              </div>
+              <button type="button" class="spin-button" id="spinButton" disabled hidden>Крутить барабан <span aria-hidden="true">✦</span></button>
+              <div class="result" id="result" role="status" aria-live="polite" hidden>
+                <span>ВАШ ПРИЗ</span>
+                <strong id="resultPrize"></strong>
+                <small id="resultNote"></small>
+              </div>
+              <button type="button" class="text-button" id="newEntryButton" hidden>Следующий участник ↗</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="info-strip">
+          <div><span>✦</span><p>Два отдельных адреса: для клиентов и для команды.</p></div>
+          <div><span>✦</span><p>Без оплаты и регистрации для участников.</p></div>
+          <div><span>✦</span><p>Результаты сохраняются только на этом устройстве.</p></div>
+        </section>
+
+        <section class="desk" id="desk" hidden>
+          <div class="desk-heading">
+            <div>
+              <p class="eyebrow">РАБОЧЕЕ МЕСТО</p>
+              <h2>История и настройки</h2>
+            </div>
+            <button type="button" id="exportButton" class="outline-button">Скачать историю CSV ↗</button>
+          </div>
+          <p class="desk-note">История и изменения призов хранятся в этом браузере. На другом устройстве они не появятся.</p>
+          <div class="link-grid">
+            <label>Ссылка для клиентов <span><input id="clientLink" type="text" readonly aria-label="Ссылка для клиентов" /><button type="button" class="outline-button" data-copy="clientLink">Копировать</button></span></label>
+            <label>Ссылка для команды <span><input id="adminLink" type="text" readonly aria-label="Ссылка для команды" /><button type="button" class="outline-button" data-copy="adminLink">Копировать</button></span></label>
+          </div>
+          <p class="copy-status" id="copyStatus" role="status" hidden></p>
+          <div class="history-scroll">
+            <table>
+              <thead><tr><th>Дата и время</th><th>Барабан</th><th>Участник</th><th>Абонемент</th><th>Приз</th></tr></thead>
+              <tbody id="historyBody"></tbody>
+            </table>
+          </div>
+          <details class="settings">
+            <summary>Редактировать призы на этом устройстве <span>＋</span></summary>
+            <div class="settings-body">
+              <p>Один приз на строку. От 4 до 12 разных призов. После сохранения каждый приз получает равный шанс. Чтобы поменять призы у всех по ссылке, нужно обновить файлы сайта.</p>
+              <label for="clientPrizes">Призы для клиентов</label>
+              <textarea id="clientPrizes" rows="8" spellcheck="false"></textarea>
+              <label for="adminPrizes">Призы для администраторов</label>
+              <textarea id="adminPrizes" rows="8" spellcheck="false"></textarea>
+              <div class="settings-actions">
+                <button type="button" id="savePrizesButton" class="primary-button">Сохранить на устройстве <span aria-hidden="true">↗</span></button>
+                <button type="button" id="resetPrizesButton" class="outline-button">Вернуть примеры</button>
+              </div>
+              <p class="form-error" id="settingsError" role="alert" hidden></p>
+              <p class="settings-success" id="settingsSuccess" role="status" hidden>Призы сохранены на этом устройстве.</p>
+            </div>
+          </details>
+        </section>
+      </main>
+
+      <footer><span>TD STRETCHING © <span id="year"></span></span><span>Праздник в каждом движении ✦</span></footer>
+    </div>
+  </body>
+</html>
